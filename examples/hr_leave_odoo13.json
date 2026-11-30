@@ -1,0 +1,11 @@
+{
+  "employee_id": {
+    "type": "many2one"
+  },
+  "manager_id": {
+    "type": "many2one"
+  },
+  "request_hour_from": {
+    "type": "selection"
+  }
+}

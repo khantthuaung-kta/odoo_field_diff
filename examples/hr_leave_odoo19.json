@@ -1,0 +1,11 @@
+{
+  "can_cancel": {
+    "type": "boolean"
+  },
+  "employee_id": {
+    "type": "many2one"
+  },
+  "request_hour_from": {
+    "type": "float"
+  }
+}
