@@ -23,18 +23,22 @@ def load_export(path: Path) -> FieldMetadata:
     except (UnicodeError, json.JSONDecodeError) as error:
         raise ExportError(f"invalid JSON in {path}: {error}") from error
 
+    return validate_export(value, str(path))
+
+
+def validate_export(value: object, source: str) -> FieldMetadata:
     if not isinstance(value, dict):
-        raise ExportError(f"invalid export in {path}: top-level JSON value must be an object")
+        raise ExportError(f"invalid export in {source}: top-level JSON value must be an object")
 
     for name, metadata in value.items():
         if not isinstance(metadata, dict):
             raise ExportError(
-                f"invalid field {name!r} in {path}: definition must be an object"
+                f"invalid field {name!r} in {source}: definition must be an object"
             )
         field_type = metadata.get("type")
         if not isinstance(field_type, str) or not field_type.strip():
             raise ExportError(
-                f"invalid field {name!r} in {path}: 'type' must be a nonempty string"
+                f"invalid field {name!r} in {source}: 'type' must be a nonempty string"
             )
 
     return value
@@ -69,10 +73,17 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("old", type=Path, help="old JSON export")
     parser.add_argument("new", type=Path, help="new JSON export")
+    parser.epilog = "Compare running servers with: python -m odoo_field_diff live --help"
     return parser
 
 
 def main(argv: list[str] | None = None, stderr: TextIO = sys.stderr) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == "live":
+        from .live import run_live
+
+        return run_live(argv[1:], stderr)
+
     args = build_parser().parse_args(argv)
     try:
         old = load_export(args.old)
