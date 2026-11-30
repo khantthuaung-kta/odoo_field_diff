@@ -47,9 +47,9 @@ def load_endpoint(args: argparse.Namespace, side: str) -> FieldMetadata:
             url, getattr(args, f"{side}_db"), getattr(args, f"{side}_user"),
             secret, args.model,
         )
+    except ExportError as error:
+        raise ExportError(f"{side} server: {error}") from None
     except (Error, HTTPException, OSError, ExpatError, ValueError) as error:
-        if isinstance(error, ExportError):
-            raise ExportError(f"{side} server: {error}") from None
         raise ExportError(
             f"{side} server: Odoo RPC failed ({type(error).__name__}); "
             "check the URL, credentials, model and permissions"
@@ -75,7 +75,8 @@ def run_live(argv: list[str], stderr: TextIO) -> int:
         return 2
 
     result = compare_fields(old, new)
-    unchanged = sorted(name for name in old.keys() & new.keys() if old[name]["type"] == new[name]["type"])
+    changed_names = {change.name for change in result.type_changed}
+    unchanged = sorted((old.keys() & new.keys()) - changed_names)
     print(format_diff(result))
     print("Unchanged:")
     print("\n".join(f"  {name}" for name in unchanged) if unchanged else "  (none)")
